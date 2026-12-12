@@ -1,0 +1,285 @@
+// ===============================================================
+// Assumed Data Model — 班級史記共編館 (Class Shiji Co-Authoring Platform)
+// ===============================================================
+//
+// Security Architecture — Scheme 1 (Per-Class Isolation via Secret classId):
+//   - Each class is identified by an unguessable secret `classId` distributed
+//     to that class's students via QR code / URL (`?book=<classId>`).
+//   - Students (unauthenticated) CANNOT list/enumerate `classes` and CANNOT
+//     run collectionGroup queries across classes. They may only `get` a single
+//     class document and read/interact within subcollections of a class whose
+//     secret `classId` they already possess.
+//   - Teachers authenticate via Firebase Email/Password Authentication:
+//     `request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'`.
+//     Teachers can list all classes and hold full cross-class administrative
+//     permissions (manage classes, view pending posts, approve/edit/delete
+//     posts, ratings, and comments).
+//   - No PII (emails, phone numbers, addresses, credentials) is stored in any
+//     Firestore collection.
+//
+// Collection: classes/{classId}
+// Document ID: {classId} (unguessable secret class identifier)
+// Fields (all required, exact whitelist):
+//   - name: string (required, length 1..30) - Class display name
+//   - bookTitle: string (required, length 1..40) - Class Shiji book title
+//   - moderationMode: string (required, 'instant' | 'approval') - Submission moderation mode
+//   - isLocked: bool (required) - Whether student submissions/interactions are locked
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//
+// Subcollection: classes/{classId}/posts/{postId}
+// Document ID: {postId}
+// Fields (all required, exact whitelist):
+//   - classId: string (required, immutable, valid doc ID, length 1..50, must equal path classId)
+//   - category: string (required, '本紀' | '表' | '書' | '世家' | '列傳') - Shiji section category
+//   - title: string (required, length 1..60) - Entry title
+//   - subject: string (required, length 0..40) - Biographical subject / topic
+//   - content: string (required, length 1..5000) - Main entry text
+//   - historianComment: string (required, length 0..1000) - 太史公曰 commentary
+//   - authorSeat: string (required, length 1..10) - Student seat number
+//   - authorName: string (required, length 1..20) - Student display name
+//   - status: string (required, 'approved' | 'pending') - Publication status
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//
+// Subcollection: classes/{classId}/ratings/{ratingId}
+// Document ID: {ratingId}
+// Fields (all required, exact whitelist):
+//   - classId: string (required, immutable, valid doc ID, length 1..50, must equal path classId)
+//   - postId: string (required, immutable, valid doc ID, length 1..100) - Target post ID in same class
+//   - stars: int (required, range 1..5) - Integer star rating
+//   - raterSeat: string (required, length 1..10) - Rater seat number
+//   - raterName: string (required, length 1..20) - Rater display name
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//
+// Subcollection: classes/{classId}/comments/{commentId}
+// Document ID: {commentId}
+// Fields (all required, exact whitelist):
+//   - classId: string (required, immutable, valid doc ID, length 1..50, must equal path classId)
+//   - postId: string (required, immutable, valid doc ID, length 1..100) - Target post ID in same class
+//   - content: string (required, length 1..500) - Comment body
+//   - authorSeat: string (required, length 1..10) - Commenter seat number
+//   - authorName: string (required, length 1..20) - Commenter display name
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//
+// ===============================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user is a teacher (Email/Password provider)
+    function isTeacher() {
+      return isAuthenticated() &&
+             request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    // Enforce exact field schema (all required fields present, no extraneous fields)
+    function hasExactFields(data, fields) {
+      return data.keys().hasAll(fields) &&
+             data.keys().hasOnly(fields);
+    }
+
+    // Ensure specified immutable fields are not modified, added, or removed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and bounded character length
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    // Validate a single-segment Firestore document ID reference (prevents path traversal)
+    function isValidDocId(val, minLen, maxLen) {
+      return isValidString(val, minLen, maxLen) &&
+             val != '.' &&
+             val != '..' &&
+             val.matches('^[^/]+$');
+    }
+
+    // Cross-document lookups scoped to classes/{classId}
+    function classExists(classId) {
+      return exists(/databases/$(database)/documents/classes/$(classId));
+    }
+
+    function getClass(classId) {
+      return get(/databases/$(database)/documents/classes/$(classId)).data;
+    }
+
+    function postExists(classId, postId) {
+      return exists(/databases/$(database)/documents/classes/$(classId)/posts/$(postId));
+    }
+
+    function getPost(classId, postId) {
+      return get(/databases/$(database)/documents/classes/$(classId)/posts/$(postId)).data;
+    }
+
+    // Verify a student's new post respects class lock state and moderation mode
+    function isValidStudentPostSubmission(classData, status) {
+      return classData.isLocked == false &&
+             ((classData.moderationMode == 'instant' && status == 'approved') ||
+              (classData.moderationMode == 'approval' && status == 'pending'));
+    }
+
+    // Verify target class and approved post within the same class allow a new rating or comment
+    function canInteractWithPost(classId, postId) {
+      return classExists(classId) &&
+             (isTeacher() || getClass(classId).isLocked == false) &&
+             postExists(classId, postId) &&
+             getPost(classId, postId).status == 'approved' &&
+             getPost(classId, postId).classId == classId;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidClass(data) {
+      return hasExactFields(data, [
+               'name', 'bookTitle', 'moderationMode', 'isLocked', 'createdAt'
+             ]) &&
+             isValidString(data.name, 1, 30) &&
+             isValidString(data.bookTitle, 1, 40) &&
+             data.moderationMode is string &&
+             data.moderationMode in ['instant', 'approval'] &&
+             data.isLocked is bool &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidPost(data, classId) {
+      return hasExactFields(data, [
+               'classId', 'category', 'title', 'subject', 'content',
+               'historianComment', 'authorSeat', 'authorName', 'status', 'createdAt'
+             ]) &&
+             isValidDocId(data.classId, 1, 50) &&
+             data.classId == classId &&
+             data.category is string &&
+             data.category in ['本紀', '表', '書', '世家', '列傳'] &&
+             isValidString(data.title, 1, 60) &&
+             isValidString(data.subject, 0, 40) &&
+             isValidString(data.content, 1, 5000) &&
+             isValidString(data.historianComment, 0, 1000) &&
+             isValidString(data.authorSeat, 1, 10) &&
+             isValidString(data.authorName, 1, 20) &&
+             data.status is string &&
+             data.status in ['approved', 'pending'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidRating(data, classId) {
+      return hasExactFields(data, [
+               'classId', 'postId', 'stars', 'raterSeat', 'raterName', 'createdAt'
+             ]) &&
+             isValidDocId(data.classId, 1, 50) &&
+             data.classId == classId &&
+             isValidDocId(data.postId, 1, 100) &&
+             data.stars is int &&
+             data.stars >= 1 &&
+             data.stars <= 5 &&
+             isValidString(data.raterSeat, 1, 10) &&
+             isValidString(data.raterName, 1, 20) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidComment(data, classId) {
+      return hasExactFields(data, [
+               'classId', 'postId', 'content', 'authorSeat', 'authorName', 'createdAt'
+             ]) &&
+             isValidDocId(data.classId, 1, 50) &&
+             data.classId == classId &&
+             isValidDocId(data.postId, 1, 100) &&
+             isValidString(data.content, 1, 500) &&
+             isValidString(data.authorSeat, 1, 10) &&
+             isValidString(data.authorName, 1, 20) &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules (Per-Class Isolated Subcollection Architecture)
+    // ===============================================================
+
+    // 1. Classes: Single-doc get allowed for holders of secret classId; list & management teacher-only
+    match /classes/{classId} {
+      allow get: if true;
+      allow list: if isTeacher();
+
+      allow create: if isTeacher() &&
+                       isValidClass(request.resource.data) &&
+                       request.resource.data.createdAt == request.time;
+
+      allow update: if isTeacher() &&
+                       isValidClass(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdAt']);
+
+      allow delete: if isTeacher();
+
+      // 2. Posts: Scoped inside classes/{classId}; students read approved posts & submit within class rules
+      match /posts/{postId} {
+        allow read: if isTeacher() || resource.data.status == 'approved';
+
+        allow create: if isValidPost(request.resource.data, classId) &&
+                         request.resource.data.createdAt == request.time &&
+                         classExists(classId) &&
+                         (isTeacher() ||
+                          isValidStudentPostSubmission(
+                            getClass(classId),
+                            request.resource.data.status
+                          ));
+
+        allow update: if isTeacher() &&
+                         isValidPost(request.resource.data, classId) &&
+                         areImmutableFieldsUnchanged(['createdAt', 'classId']);
+
+        allow delete: if isTeacher();
+      }
+
+      // 3. Ratings: Scoped inside classes/{classId}; anyone knowing classId may read & rate approved posts when unlocked
+      match /ratings/{ratingId} {
+        allow read: if true;
+
+        allow create: if isValidRating(request.resource.data, classId) &&
+                         request.resource.data.createdAt == request.time &&
+                         canInteractWithPost(classId, request.resource.data.postId);
+
+        allow update: if isTeacher() &&
+                         isValidRating(request.resource.data, classId) &&
+                         areImmutableFieldsUnchanged(['createdAt', 'classId', 'postId']);
+
+        allow delete: if isTeacher();
+      }
+
+      // 4. Comments: Scoped inside classes/{classId}; anyone knowing classId may read & comment on approved posts when unlocked
+      match /comments/{commentId} {
+        allow read: if true;
+
+        allow create: if isValidComment(request.resource.data, classId) &&
+                         request.resource.data.createdAt == request.time &&
+                         canInteractWithPost(classId, request.resource.data.postId);
+
+        allow update: if isTeacher() &&
+                         isValidComment(request.resource.data, classId) &&
+                         areImmutableFieldsUnchanged(['createdAt', 'classId', 'postId']);
+
+        allow delete: if isTeacher();
+      }
+    }
+
+    // ===============================================================
+    // Default Deny Catch-All (Blocks legacy top-level & collectionGroup access)
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

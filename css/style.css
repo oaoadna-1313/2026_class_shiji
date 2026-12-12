@@ -1,0 +1,546 @@
+/* =========================================================================
+   班級史記我來記 - 仿古宣紙、朱紅印章與 3D 線裝古書專屬樣式
+   ========================================================================= */
+
+:root {
+  --xuan-bg: #F7F2E8;
+  --xuan-paper: #FBF7EE;
+  --xuan-border: #DFCFAF;
+  --ink: #2C241E;
+  --crimson: #9E2A2B;
+  --indigo-book: #1B365D;
+  --gold-antique: #B8860B;
+}
+
+/* Subtle Xuan paper grain background */
+body {
+  background-color: var(--xuan-bg);
+  background-image:
+    radial-gradient(rgba(158, 42, 43, 0.03) 1px, transparent 0),
+    radial-gradient(rgba(184, 134, 11, 0.04) 1px, transparent 0);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Hero Paper Banner */
+.paper-hero {
+  background: linear-gradient(135deg, #FBF8F1 0%, #F4EBD9 100%);
+  box-shadow: 0 4px 20px -6px rgba(120, 86, 40, 0.12);
+}
+
+.paper-hero::after {
+  content: "史記";
+  position: absolute;
+  right: 1.5rem;
+  bottom: -1.2rem;
+  font-family: "Noto Serif TC", serif;
+  font-weight: 900;
+  font-size: 7.5rem;
+  line-height: 1;
+  color: rgba(158, 42, 43, 0.045);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Traditional Crimson Seal Stamp */
+.seal-stamp-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  font-family: "Noto Serif TC", serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--crimson);
+  border: 1.5px solid var(--crimson);
+  border-radius: 3px;
+  background: rgba(158, 42, 43, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(158, 42, 43, 0.18);
+}
+
+.seal-author-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: "Noto Serif TC", serif;
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: #8A2223;
+  background: rgba(158, 42, 43, 0.08);
+  border: 1px solid rgba(158, 42, 43, 0.35);
+}
+
+/* View Switcher Tabs */
+.view-tab-btn {
+  color: #6B5B4B;
+}
+.view-tab-btn.active {
+  background: #ffffff;
+  color: var(--crimson);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.view-tab-btn-mobile {
+  color: #6B5B4B;
+  background: transparent;
+}
+.view-tab-btn-mobile.active {
+  background: #ffffff;
+  color: var(--crimson);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Category Filter Pills */
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-family: "Noto Serif TC", serif;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.85);
+  color: #5C4E41;
+  border: 1px solid #E5D5B7;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.cat-pill:hover {
+  border-color: var(--crimson);
+  color: var(--crimson);
+  background: #FFFBF2;
+}
+.cat-pill.active {
+  background: var(--crimson);
+  color: #FFFBF2;
+  border-color: var(--crimson);
+  box-shadow: 0 2px 8px rgba(158, 42, 43, 0.25);
+}
+.cat-pill .cat-count {
+  font-family: "Noto Sans TC", sans-serif;
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.07);
+}
+.cat-pill.active .cat-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Padlet-style Antique Wall Card */
+.shiji-card {
+  background: var(--xuan-paper);
+  border: 1px solid var(--xuan-border);
+  border-radius: 1rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  box-shadow: 0 3px 12px -4px rgba(80, 56, 28, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+.shiji-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px -8px rgba(80, 56, 28, 0.16);
+  border-color: #C9A977;
+}
+.shiji-card-pending {
+  border-style: dashed;
+  border-color: #D97706;
+  background: #FFFBEB;
+}
+
+/* Category Color Accents */
+.cat-accent-本紀 { --cat-color: #B45309; --cat-bg: #FEF3C7; --cat-border: #F59E0B; }
+.cat-accent-表   { --cat-color: #1E40AF; --cat-bg: #DBEAFE; --cat-border: #3B82F6; }
+.cat-accent-書   { --cat-color: #047857; --cat-bg: #D1FAE5; --cat-border: #10B981; }
+.cat-accent-世家 { --cat-color: #7C2D12; --cat-bg: #FFEDD5; --cat-border: #EA580C; }
+.cat-accent-列傳 { --cat-color: #9E2A2B; --cat-bg: #FEE2E2; --cat-border: #DC2626; }
+
+.cat-ribbon {
+  height: 5px;
+  width: 100%;
+  background: var(--cat-border);
+}
+.cat-badge {
+  color: var(--cat-color);
+  background: var(--cat-bg);
+  border: 1px solid color-mix(in srgb, var(--cat-border) 45%, transparent);
+}
+
+/* Write Modal Category Option Card */
+.write-cat-card {
+  border: 1.5px solid #E5D5B7;
+  background: #ffffff;
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.5rem;
+  text-align: center;
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.write-cat-card:hover {
+  border-color: var(--crimson);
+  background: #FFFBF2;
+}
+.write-cat-card.selected {
+  border-color: var(--crimson);
+  background: #FEF2F2;
+  box-shadow: 0 0 0 2px rgba(158, 42, 43, 0.18);
+}
+
+/* Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(28, 22, 17, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: fadeIn 0.18s ease-out;
+}
+.modal-backdrop.hidden {
+  display: none;
+}
+.modal-card {
+  background: var(--xuan-paper);
+  border: 1px solid #D9C5A3;
+  border-radius: 1rem;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35);
+  animation: scaleIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* =========================================================================
+   3D 線裝古書翻閱引擎樣式 (AUTHENTIC LINE-BOUND ANCIENT BOOK)
+   ========================================================================= */
+
+.book-ctrl-btn {
+  padding: 0.38rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid #DFCFAF;
+  background: #FBF7EE;
+  color: #3F3329;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+.book-ctrl-btn:hover:not(:disabled) {
+  background: #F2E6D0;
+  border-color: #B8860B;
+}
+.book-ctrl-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.book-stage-wrapper {
+  perspective: 2200px;
+}
+
+.antique-book-container {
+  width: 100%;
+  max-width: 1000px;
+  min-height: 580px;
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+/* Cover View (線裝靛藍書皮) */
+.book-cover-card {
+  width: 100%;
+  max-width: 480px;
+  min-height: 580px;
+  margin: 0 auto;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 2px, transparent 2px, transparent 6px),
+    linear-gradient(135deg, #1E3A5F 0%, #142843 60%, #0E1D33 100%);
+  border-radius: 6px 14px 14px 6px;
+  box-shadow:
+    -6px 0 0 #0C1829,
+    0 22px 45px -10px rgba(15, 25, 40, 0.55),
+    inset 0 0 60px rgba(0, 0, 0, 0.35);
+  position: relative;
+  padding: 2.5rem 2.5rem 2.5rem 4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 235, 190, 0.18);
+  cursor: pointer;
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+.book-cover-card:hover {
+  transform: translateY(-4px) rotateY(-4deg);
+  box-shadow:
+    -8px 4px 0 #0C1829,
+    12px 26px 50px -8px rgba(15, 25, 40, 0.6),
+    inset 0 0 60px rgba(0, 0, 0, 0.35);
+}
+
+/* Traditional 4-hole thread binding on right or left spine */
+.thread-binding-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 44px;
+  border-right: 1.5px solid rgba(248, 240, 224, 0.32);
+  background: linear-gradient(90deg, rgba(0,0,0,0.35) 0%, rgba(255,255,255,0.05) 100%);
+  pointer-events: none;
+}
+.thread-stitch {
+  position: absolute;
+  left: 0;
+  width: 44px;
+  height: 2px;
+  background: rgba(247, 241, 227, 0.85);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+.thread-stitch::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0F1F36;
+  border: 1.5px solid rgba(247, 241, 227, 0.85);
+}
+
+/* Cover Title Slip (題簽) */
+.book-title-slip {
+  background: linear-gradient(180deg, #FDF8ED 0%, #F4E9D2 100%);
+  border: 2px solid #CBB68A;
+  box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.4), inset 0 0 0 3px #FDF8ED, inset 0 0 0 4px #9E2A2B;
+  padding: 1.4rem 0.9rem;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  align-self: flex-end;
+  min-height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Open Spread Book (雙頁展開線裝書) */
+.book-spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  min-height: 590px;
+  background: #EAE0C8;
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow:
+    0 24px 48px -12px rgba(45, 32, 16, 0.35),
+    0 0 0 2px #1B365D,
+    inset 0 0 20px rgba(90, 60, 20, 0.15);
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+/* Page Flip Animation Classes */
+.book-spread.flip-next {
+  animation: pageTurnNext 0.42s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.book-spread.flip-prev {
+  animation: pageTurnPrev 0.42s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes pageTurnNext {
+  0%   { opacity: 0.55; transform: rotateY(-12deg) scale(0.99); }
+  50%  { opacity: 0.88; transform: rotateY(4deg) scale(1.005); }
+  100% { opacity: 1;    transform: rotateY(0deg) scale(1); }
+}
+@keyframes pageTurnPrev {
+  0%   { opacity: 0.55; transform: rotateY(12deg) scale(0.99); }
+  50%  { opacity: 0.88; transform: rotateY(-4deg) scale(1.005); }
+  100% { opacity: 1;    transform: rotateY(0deg) scale(1); }
+}
+
+.book-leaf {
+  background: linear-gradient(90deg, #FBF6E9 0%, #F7EFE0 50%, #FBF6E9 100%);
+  position: relative;
+  padding: 1.5rem 1.7rem;
+  min-height: 570px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.book-leaf-left {
+  border-radius: 6px 0 0 6px;
+  border-right: 1px solid #D3C1A0;
+  box-shadow: inset -18px 0 24px -16px rgba(60, 42, 20, 0.22);
+}
+.book-leaf-right {
+  border-radius: 0 6px 6px 0;
+  border-left: 1px solid #D3C1A0;
+  box-shadow: inset 18px 0 24px -16px rgba(60, 42, 20, 0.22);
+}
+
+/* Woodblock Double-Line Border (雕版雙邊朱絲欄) */
+.woodblock-frame {
+  border: 2px solid #8E3B3B;
+  outline: 1px solid #8E3B3B;
+  outline-offset: -5px;
+  padding: 1.25rem 1.35rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background-color: rgba(255, 252, 245, 0.55);
+}
+
+/* Book Center Gutter / Banxin (版心魚尾) */
+.book-spine-center {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2rem 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(60,42,20,0.09) 0%, rgba(255,250,240,0.7) 50%, rgba(60,42,20,0.09) 100%);
+}
+.banxin-text {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: "Noto Serif TC", serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #7D3333;
+}
+.banxin-fishtail {
+  width: 12px;
+  height: 8px;
+  background: #8E3B3B;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 55%, 0 100%);
+  opacity: 0.78;
+}
+
+/* Vertical Classical Writing Mode (古風直書) */
+.vertical-mode-content {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-height: 410px;
+  line-height: 2.05;
+  letter-spacing: 0.08em;
+  font-family: "Noto Serif TC", BiauKai, serif;
+  background-image: linear-gradient(to left, rgba(142, 59, 59, 0.16) 1px, transparent 1px);
+  background-size: 2.05em 100%;
+  padding: 0.35rem 0.5rem;
+}
+
+/* Horizontal Classical Reading Mode (現代橫書) */
+.horizontal-mode-content {
+  writing-mode: horizontal-tb;
+  overflow-y: auto;
+  max-height: 390px;
+  line-height: 1.95;
+  font-family: "Noto Serif TC", serif;
+  padding-right: 0.35rem;
+}
+
+/* Square Classical Seal inside Book */
+.book-seal-square {
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid #9E2A2B;
+  color: #9E2A2B;
+  font-family: "Noto Serif TC", serif;
+  font-weight: 900;
+  padding: 3px 6px;
+  line-height: 1.15;
+  border-radius: 3px;
+  background: rgba(158, 42, 43, 0.06);
+  transform: rotate(-2deg);
+}
+
+/* Responsive Book for Tablets/Phones */
+@media (max-width: 820px) {
+  .book-spread {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  .book-spine-center {
+    display: none;
+  }
+  .book-leaf {
+    min-height: 360px;
+    padding: 1rem;
+  }
+  .book-leaf-left {
+    border-radius: 6px 6px 0 0;
+    border-right: none;
+    border-bottom: 1px dashed #D3C1A0;
+    box-shadow: none;
+  }
+  .book-leaf-right {
+    border-radius: 0 0 6px 6px;
+    border-left: none;
+    box-shadow: none;
+  }
+}
+
+/* Toast */
+.toast-item {
+  pointer-events: auto;
+  animation: slideUpToast 0.25s ease-out;
+}
+@keyframes slideUpToast {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Print / Export PDF Stylesheet */
+.print-only {
+  display: none;
+}
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-page {
+    page-break-after: always;
+    border: 2px solid #6b2424;
+    padding: 2rem;
+    min-height: 92vh;
+    box-sizing: border-box;
+    font-family: "Noto Serif TC", serif;
+  }
+  .print-page:last-child {
+    page-break-after: auto;
+  }
+}

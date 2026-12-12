@@ -1,0 +1,10 @@
+# 排除學習單原檔與本機說明文件（不公開上傳至 GitHub Pages）
+*.doc
+*.docx
+*.pdf
+FIREBASE_SETUP.md
+
+# 系統與暫存檔
+.DS_Store
+Thumbs.db
+*.log
